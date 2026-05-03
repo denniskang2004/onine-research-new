@@ -26,6 +26,7 @@
 | 2026-05-03T00:00:00Z | Scheduler + JobSummary wired | Done | [M5](#m5-scheduler--jobsummary) |
 | 2026-05-03T00:00:00Z | Initial tests + config validation | Done | [M6](#m6-tests) |
 | 2026-05-03T12:00:00Z | User guide: configuring a new site in `config.yaml` | Done | [§5](#configuring-a-new-website) |
+| 2026-05-03T12:30:00Z | Public Git remote: initial push to GitHub | Done | [M7](#m7-public-repository) |
 
 ---
 
@@ -100,6 +101,12 @@ online-research-collector/
 ### Config template tweak
 
 - `allowed_url_patterns` default uses `.*/products.*` so `https://example.com/products` matches (`.*/products/.*` excluded the bare `/products` path).
+
+<a id="m7-public-repository"></a>
+
+### M7 — Public repository
+
+- Initialized git on `main`, committed project sources, pushed to [denniskang2004/onine-research-new](https://github.com/denniskang2004/onine-research-new.git) (`origin`).
 
 ---
 
