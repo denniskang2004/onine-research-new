@@ -1,0 +1,125 @@
+# ============================================================
+# online-research-collector  —  config.yaml
+# All tunables live here. Never hardcode values in Python files.
+# ============================================================
+
+# ── Job metadata ────────────────────────────────────────────
+job:
+  name: "example-job"           # Identifier; appears in job_summary.json and log filenames.
+  description: "Collect product names and prices from example site"
+
+# ── Output settings ─────────────────────────────────────────
+output:
+  format: "csv"                 # Allowed: "csv" | "json" | "sqlite"
+  directory: "./output/data"    # Relative to project root. Created if absent.
+  filename_prefix: "results"    # Output files named: results_<timestamp>.<ext>
+  sqlite_db: "results.db"       # Only used when format = "sqlite"
+  deduplicate: true             # Skip rows whose URL was already written this run.
+
+# ── Sites to scrape ─────────────────────────────────────────
+sites:
+  - name: "example-products"             # Friendly label for logs
+    start_url: "https://example.com/products"
+    # auto_discover: true  → app crawls internal links automatically (BFS).
+    # auto_discover: false → only the start_url is scraped.
+    auto_discover: true
+    max_depth: 2                         # How many link-hops from start_url (0 = only start_url)
+    max_pages: 50                        # Hard cap on pages fetched for this site
+    # allowed_url_patterns: optional list of regex patterns; only matching URLs are followed.
+    allowed_url_patterns:
+      - ".*/products.*"
+    # blocked_url_patterns: skip these even if discovered.
+    blocked_url_patterns:
+      - ".*/login.*"
+      - ".*/cart.*"
+
+    # ── Extraction rules ──────────────────────────────────────
+    # Each rule names a field to extract plus a CSS selector (preferred)
+    # or XPath. If selector is empty, heuristic mode is used (slower).
+    extraction_rules:
+      - field: "product_name"
+        selector: "h1.product-title"     # CSS selector (fastest)
+        xpath: ""                         # Leave empty if using selector
+        heuristic: false                  # true = fall back to AI-assisted guess
+        required: true                    # Log warning if field missing on a page
+
+      - field: "price"
+        selector: ".price-current"
+        xpath: ""
+        heuristic: false
+        required: true
+
+      - field: "description"
+        selector: "div.product-description"
+        xpath: ""
+        heuristic: false
+        required: false
+
+      - field: "rating"
+        selector: ""                      # No known selector → use heuristic
+        xpath: "//span[@itemprop='ratingValue']"
+        heuristic: false
+        required: false
+
+# ── Browser / stealth settings ──────────────────────────────
+browser:
+  browser_type: "chromium"        # Allowed: "chromium" | "firefox" | "webkit"
+  headless: true                  # false = visible window (useful for debugging)
+  # User-agents rotated randomly; add more for better stealth.
+  user_agents:
+    - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36"
+    - "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_4) AppleWebKit/605.1.15 Safari/605.1.15"
+    - "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/123.0 Safari/537.36"
+  viewport_width: 1280            # Simulated screen width in px
+  viewport_height: 900            # Simulated screen height in px
+  locale: "en-US"                 # Browser locale header
+  timezone: "America/Chicago"     # Timezone for JS Date()
+  stealth_mode: true              # Patches navigator.webdriver and other bot-detectable props
+  screenshot_on_error: true       # Saves PNG to output/screenshots/ on extraction failure
+
+# ── Timing / rate limiting ───────────────────────────────────
+timing:
+  page_load_timeout_ms: 30000     # Playwright page.goto timeout in ms
+  # Randomised delay between requests: [min, max] seconds.
+  delay_between_requests_s: [2, 5]
+  # Human-like random mouse movement before extraction (slows run slightly).
+  simulate_mouse_movement: true
+  # On 429 / block detection, wait this many seconds before retry.
+  backoff_initial_s: 30           # First retry wait
+  backoff_multiplier: 2.0         # Each subsequent retry multiplies wait by this
+  backoff_max_s: 600              # Never wait longer than this
+  max_retries: 5                  # Give up after this many retries per URL
+
+# ── Concurrency (resource control) ──────────────────────────
+concurrency:
+  max_workers: 2                  # Number of parallel browser contexts.
+                                  # Set to 1 for very low-spec machines (< 2 GB RAM).
+                                  # Recommend ≤ 4 even on powerful machines.
+  max_browser_contexts: 2         # Should equal max_workers
+
+# ── Proxy (optional) ────────────────────────────────────────
+proxy:
+  enabled: false                  # Set true to route traffic through proxy
+  server: "http://proxy:8080"     # Proxy URL; supports http/https/socks5
+  username: ""                    # Leave blank if proxy has no auth
+  password: ""
+
+# ── Logging ─────────────────────────────────────────────────
+logging:
+  level: "INFO"                   # Allowed: "DEBUG" | "INFO" | "WARNING" | "ERROR"
+  log_directory: "./output/logs"  # Rotating log files stored here
+  max_log_size_mb: 10             # Rotate when log file exceeds this size
+  backup_count: 5                 # Keep this many rotated log files
+  console_output: true            # Also print INFO+ to stdout
+  # job_summary.json is always written to output_directory regardless of log level.
+
+# ── Block-detection hints ────────────────────────────────────
+block_detection:
+  # HTTP status codes treated as "blocked" (trigger retry with back-off).
+  blocked_status_codes: [429, 403, 503]
+  # Text patterns in page content that indicate a block / CAPTCHA.
+  blocked_page_patterns:
+    - "Access Denied"
+    - "captcha"
+    - "unusual traffic"
+    - "Please verify you are a human"

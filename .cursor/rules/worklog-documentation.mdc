@@ -1,0 +1,16 @@
+---
+description: Require documenting important design, implementation, and bug fixes in worklog.md
+alwaysApply: true
+---
+
+# Worklog documentation
+
+When you make an **important** design change, implementation decision, or bug fix in this repo:
+
+1. Update **`worklog.md`** at the project root.
+2. Keep the **Table of Contents** at the top accurate.
+3. Update the **Architecture** section if the system shape, data flow, or major components change.
+4. Add a row to the **Summary Log** with UTC date/time, short milestone title, status, and an anchor link to a **Details** subsection.
+5. Add a **Details** subsection under Milestones (or a dated section) describing what changed and why.
+
+Routine typo-only or trivial edits do not require a worklog entry.
